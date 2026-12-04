@@ -35,6 +35,13 @@ foreach(array_chunk($ids,5) as $batch){
  }
  foreach($jobs as $j){proc_terminate($j['p'],9);fclose($j['out']);proc_close($j['p']);$results[]=['device'=>$j['id'],'poll_status'=>'UNKNOWN'];}
 }
+foreach($results as &$row){
+ $limits=$config['thresholds'][$row['device']]??[];
+ $w=$limits['warning']??75;$c=$limits['critical']??90;
+ if(!is_numeric($w)||!is_numeric($c)||$w<0||$c>100||$w>=$c)fail(503,'Invalid device thresholds');
+ $row['warning_threshold']=(float)$w;$row['critical_threshold']=(float)$c;
+ $row['status']=$row['poll_status']!=='SUCCESS'?'UNKNOWN':($row['mapping_percent']>=$c?'CRITICAL':($row['mapping_percent']>=$w?'WARNING':'OK'));
+}unset($row);
 $collected=gmdate('c');$saved=false;
 try{
  $path=getenv('PTS_HISTORY_DB');
