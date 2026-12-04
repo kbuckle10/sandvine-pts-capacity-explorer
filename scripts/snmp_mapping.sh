@@ -31,7 +31,7 @@ fi
 [[ -n "${SNMPCONFPATH:-}" ]] || { echo 'Protected SNMP configuration required' >&2; exit $((monitor?3:2)); }
 base=.1.3.6.1.4.1.11610.435.7742.1.3
 version=${SNMP_VERSION:-2c}
-[[ "$version" == 2c || "$version" == 3 ]] || exit 2
+[[ "$version" == 2c || "$version" == 3 ]] || exit $((monitor?3:2))
 values=$(snmpget -v"$version" -t 2 -r 1 -Oqv "$host" "$base.200" "$base.201")
 mapfile -t lines <<< "$values"
 [[ ${#lines[@]} == 2 && "${lines[0]}" =~ ^[0-9]+$ && "${lines[1]}" =~ ^[0-9]+$ ]] || exit 3
