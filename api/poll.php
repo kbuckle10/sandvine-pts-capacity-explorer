@@ -35,4 +35,18 @@ foreach(array_chunk($ids,5) as $batch){
  }
  foreach($jobs as $j){proc_terminate($j['p'],9);fclose($j['out']);proc_close($j['p']);$results[]=['device'=>$j['id'],'poll_status'=>'UNKNOWN'];}
 }
-echo json_encode(['results'=>$results,'collected_at'=>gmdate('c')]);
+$collected=gmdate('c');$saved=false;
+try{
+ $path=getenv('PTS_HISTORY_DB');
+ if($path){
+  $db=new PDO('sqlite:'.$path,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+  $db->exec('PRAGMA busy_timeout=5000');
+  $db->exec('CREATE TABLE IF NOT EXISTS readings (device TEXT NOT NULL,collected_at TEXT NOT NULL,total_ips INTEGER,available_ips INTEGER,mapping_percent REAL,poll_status TEXT NOT NULL)');
+  $db->exec('CREATE INDEX IF NOT EXISTS readings_device_time ON readings(device,collected_at)');
+  $db->beginTransaction();
+  $q=$db->prepare('INSERT INTO readings VALUES (?,?,?,?,?,?)');
+  foreach($results as $row)$q->execute([$row['device'],$collected,$row['total_ips']??null,$row['available_ips']??null,$row['mapping_percent']??null,$row['poll_status']]);
+  $db->commit();$saved=true;
+ }
+}catch(Throwable $e){error_log('PTS history persistence failed');}
+echo json_encode(['results'=>$results,'collected_at'=>$collected,'history_saved'=>$saved]);
