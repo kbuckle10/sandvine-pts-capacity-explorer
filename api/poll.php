@@ -18,7 +18,7 @@ $ids=array_values(array_unique($ids));$results=[];
 foreach(array_chunk($ids,5) as $batch){
  $jobs=[];
  foreach($batch as $id){
-  $pipes=[];$p=proc_open(['/bin/bash',dirname(__DIR__).'/scripts/snmp_mapping.sh',$config['devices'][$id]],[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes,null,['PATH'=>'/usr/bin:/bin','SNMPCONFPATH'=>$config['snmp_config_dir']]);
+  $pipes=[];$p=proc_open(['/bin/bash',dirname(__DIR__).'/scripts/snmp_mapping.sh',$config['devices'][$id]],[0=>['file','/dev/null','r'],1=>['pipe','w'],2=>['file','/dev/null','a']],$pipes,null,['PATH'=>'/usr/bin:/bin','SNMPCONFPATH'=>$config['snmp_config_dir'],'SNMP_VERSION'=>($config['snmp_version']??'2c')]);
   if(!is_resource($p)){$results[]=['device'=>$id,'poll_status'=>'UNKNOWN'];continue;}
   stream_set_blocking($pipes[1],false);$jobs[]=['id'=>$id,'p'=>$p,'out'=>$pipes[1],'buf'=>''];
  }
