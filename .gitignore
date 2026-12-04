@@ -1,0 +1,6 @@
+config.local.php
+inventory.local.json
+.env
+*.sqlite
+*.sqlite3
+snmp.conf
