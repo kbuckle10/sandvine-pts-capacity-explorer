@@ -13,9 +13,11 @@ try{
  $rows=$db->query('SELECT r.* FROM readings r JOIN (SELECT device,MAX(rowid) AS rid FROM readings GROUP BY device) x ON r.rowid=x.rid')->fetchAll(PDO::FETCH_ASSOC);
  $get=$db->prepare('SELECT status FROM alarm_state WHERE device=?');
  $save=$db->prepare('INSERT INTO alarm_state VALUES (?,?) ON CONFLICT(device) DO UPDATE SET status=excluded.status');
+ $configPath=getenv('PTS_CONFIG');$config=$configPath&&is_readable($configPath)?json_decode(file_get_contents($configPath),true):null;if(!is_array($config))throw new RuntimeException('Inventory required');
  $failed=false;
  foreach($rows as $r){
-  $id=$r['device'];$p=$r['mapping_percent'];
+  $id=$r['device'];$p=$r['mapping_percent'];if(!isset($config['devices'][$id]))continue;
+  $limits=$config['thresholds'][$id]??[];$w=$limits['warning']??75;$c=$limits['critical']??90;if(!is_numeric($w)||!is_numeric($c)||$w<0||$c>100||$w>=$c)throw new RuntimeException('Invalid device thresholds');
   $state=$r['poll_status']!=='SUCCESS'||$p===null||time()-strtotime($r['collected_at'])>1800?'UNKNOWN':($p>=$c?'CRITICAL':($p>=$w?'WARNING':'OK'));
   $get->execute([$id]);$old=$get->fetchColumn();
   if($old===$state)continue;
