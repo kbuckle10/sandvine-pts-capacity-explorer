@@ -5,3 +5,6 @@ Example cron (five minutes, optional): */5 * * * * /usr/local/sbin/pts-collect-w
 The administrator must create the wrapper to load the protected environment and exec php /opt/pts/scripts/collect.php. Redirect output to a protected rotated log. Confirm the interval exceeds typical collection duration; the CLI lock skips overlapping runs.
 SNMPv3: set snmp_version to "3" in local JSON configuration and use protected Net-SNMP snmp.conf with defSecurityName, defSecurityLevel authPriv, defAuthType, defPrivType and corresponding passphrases. Select algorithms supported by the device. Default remains 2c. Never commit secrets. Verify SNMPv3 on an approved device before rollout.
 No scheduler is enabled by this repository. Local UAT is mandatory.
+
+## Alarm notifications
+Configure PTS_ALARM_EMAIL, PTS_HISTORY_DB, PTS_WARNING (default 75) and PTS_CRITICAL (default 90). Run php scripts/notify.php after collection, using the protected service environment. PHP mail requires a configured local mail transport. Successful submission is not proof of delivery. State changes trigger notifications, unchanged states are suppressed, and failed submissions are retried on the next invocation. Readings older than 30 minutes are UNKNOWN. Keep CLI and UI thresholds aligned. Test delivery and recovery before enabling cron. No email has been sent by development.
